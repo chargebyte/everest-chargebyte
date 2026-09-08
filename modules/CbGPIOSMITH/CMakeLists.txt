@@ -18,6 +18,11 @@ configure_file(configuration.h.in configuration.h @ONLY)
 # create a VERSION file
 configure_file(VERSION.in VERSION @ONLY)
 
+if(DISABLE_EDM AND
+   CHARGEBYTE_EVEREST_CORE_VERSION VERSION_LESS "2026.10.0")
+    find_package(everest-everest_system REQUIRED)
+endif()
+
 target_link_libraries(${MODULE_NAME}
     PRIVATE
         chargebyte::utils
