@@ -92,6 +92,19 @@ add_subdirectory("lib")
 add_subdirectory("utils")
 
 # make custom interfaces and types visible
+if(CHARGEBYTE_EVEREST_CORE_VERSION VERSION_LESS "2026.10.0")
+    set(CHARGEBYTE_COMPAT_DIR "${PROJECT_SOURCE_DIR}/compat/2026.02")
+    ev_add_project(
+        EV_PROJECT_DIRECTORY "${CHARGEBYTE_COMPAT_DIR}"
+        EV_PROJECT_NAME everest-chargebyte-compat
+        SKIP_DOC_GENERATION
+    )
+    install(
+        FILES "${CHARGEBYTE_COMPAT_DIR}/interfaces/temperature_sensor.yaml"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/everest/interfaces"
+    )
+endif()
+
 ev_add_project()
 
 if(TARGET cb-utils AND TARGET generate_cpp_files)
