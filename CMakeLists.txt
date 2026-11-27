@@ -43,6 +43,46 @@ if(CBGPIOCHARGEPAUSE_BUILD_TESTING)
     enable_testing()
 endif()
 
+# Share the core API compatibility mode before creating this project's modules.
+set(CHARGEBYTE_EVEREST_CORE_VERSION "")
+
+if (DEFINED everest-core_VERSION AND NOT "${everest-core_VERSION}" STREQUAL "")
+    set(CHARGEBYTE_EVEREST_CORE_VERSION "${everest-core_VERSION}")
+elseif (DEFINED CPM_PACKAGE_everest-core_SOURCE_DIR)
+    set(EVEREST_CORE_CMAKE_FILE "${CPM_PACKAGE_everest-core_SOURCE_DIR}/CMakeLists.txt")
+    if (NOT EXISTS "${EVEREST_CORE_CMAKE_FILE}")
+        message(FATAL_ERROR "Could not find the everest-core CMake project at ${EVEREST_CORE_CMAKE_FILE}")
+    endif()
+
+    file(READ "${EVEREST_CORE_CMAKE_FILE}" EVEREST_CORE_CMAKE_CONTENT)
+    string(
+        REGEX MATCH
+        "project\\([ \t\r\n]*everest-core[ \t\r\n]+VERSION[ \t\r\n]+([0-9]+\\.[0-9]+\\.[0-9]+)"
+        EVEREST_CORE_VERSION_MATCH
+        "${EVEREST_CORE_CMAKE_CONTENT}"
+    )
+    if ("${EVEREST_CORE_VERSION_MATCH}" STREQUAL "")
+        message(FATAL_ERROR "Could not parse the everest-core project VERSION from ${EVEREST_CORE_CMAKE_FILE}")
+    endif()
+    set(CHARGEBYTE_EVEREST_CORE_VERSION "${CMAKE_MATCH_1}")
+endif()
+
+if ("${CHARGEBYTE_EVEREST_CORE_VERSION}" STREQUAL "")
+    message(FATAL_ERROR
+        "Could not determine the everest-core version for this project's API compatibility. "
+        "Expected everest-core_VERSION from the installed package or CPM_PACKAGE_everest-core_SOURCE_DIR."
+    )
+endif()
+
+add_library(chargebyte_everest_core_compat INTERFACE)
+if (CHARGEBYTE_EVEREST_CORE_VERSION VERSION_LESS "2026.10.0")
+    target_compile_definitions(chargebyte_everest_core_compat INTERFACE CHARGEBYTE_EVEREST_CORE_LEGACY_API)
+    message(STATUS "EVerest compatibility: ${CHARGEBYTE_EVEREST_CORE_VERSION} (legacy API)")
+else()
+    target_compile_definitions(chargebyte_everest_core_compat INTERFACE CHARGEBYTE_EVEREST_CORE_MODERN_API)
+    message(STATUS "EVerest compatibility: ${CHARGEBYTE_EVEREST_CORE_VERSION} (modern API)")
+endif()
+
 # library with utils/helpers
 add_subdirectory("lib")
 
