@@ -797,6 +797,7 @@ types::system::BootReason systemImpl::handle_get_boot_reason() {
     return final_reason;
 }
 
+#if defined(CHARGEBYTE_EVEREST_CORE_MODERN_API)
 types::network::ConfigureNetworkResponse
 systemImpl::handle_configure_network(types::network::ConfigureNetworkRequest& request) {
     (void)request;
@@ -804,6 +805,7 @@ systemImpl::handle_configure_network(types::network::ConfigureNetworkRequest& re
     response.status = types::network::ConfigureNetworkStatusEnum::NotSupported;
     return response;
 }
+#endif
 
 } // namespace main
 } // namespace module
