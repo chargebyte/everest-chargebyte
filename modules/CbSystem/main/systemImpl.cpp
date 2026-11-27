@@ -162,11 +162,19 @@ void systemImpl::check_update_marker() {
 
         if (partition == get_partition(PartitionType::Active)) {
             this->publish_firmware_update_status(
+#if defined(CHARGEBYTE_EVEREST_CORE_MODERN_API)
+                {types::system::FirmwareUpdateStatusEnum::Installed, std::stoi(request_id), std::nullopt});
+#else
                 {types::system::FirmwareUpdateStatusEnum::Installed, std::stoi(request_id)});
+#endif
             EVLOG_info << "Firmware update was successful (id: " << request_id << ")";
         } else {
             this->publish_firmware_update_status(
+#if defined(CHARGEBYTE_EVEREST_CORE_MODERN_API)
+                {types::system::FirmwareUpdateStatusEnum::InstallationFailed, std::stoi(request_id), std::nullopt});
+#else
                 {types::system::FirmwareUpdateStatusEnum::InstallationFailed, std::stoi(request_id)});
+#endif
             EVLOG_error << "Firmware update was not successful: expected partition: " << partition
                         << " actual partition: " << get_partition(PartitionType::Active);
         }
@@ -372,13 +380,21 @@ void systemImpl::download_signed_firmware(const types::system::FirmwareUpdateReq
     if (!firmware_update_request.signing_certificate.has_value()) {
         EVLOG_warning << "Signing certificate is missing in FirmwareUpdateRequest";
         this->publish_firmware_update_status(
+#if defined(CHARGEBYTE_EVEREST_CORE_MODERN_API)
+            {types::system::FirmwareUpdateStatusEnum::DownloadFailed, firmware_update_request.request_id, std::nullopt});
+#else
             {types::system::FirmwareUpdateStatusEnum::DownloadFailed, firmware_update_request.request_id});
+#endif
         return;
     }
     if (!firmware_update_request.signature.has_value()) {
         EVLOG_warning << "Signature is missing in FirmwareUpdateRequest";
         this->publish_firmware_update_status(
+#if defined(CHARGEBYTE_EVEREST_CORE_MODERN_API)
+            {types::system::FirmwareUpdateStatusEnum::DownloadFailed, firmware_update_request.request_id, std::nullopt});
+#else
             {types::system::FirmwareUpdateStatusEnum::DownloadFailed, firmware_update_request.request_id});
+#endif
         return;
     }
 
