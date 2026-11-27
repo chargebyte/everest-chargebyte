@@ -29,6 +29,9 @@ if(NOT DISABLE_EDM)
     # FIXME (aw): this implicit definition for child projects is hacky
     set(THIRD_PARTY_APP_DST "${CMAKE_INSTALL_LIBEXECDIR}/everest/3rd_party")
 
+    # everest::system is only provided if EVEREST_DEPENDENCY_ENABLED_SDBUS_CPP
+    # is explicitly on, or if the module Linux_Systemd_Rauc is built
+    set(EVEREST_DEPENDENCY_ENABLED_SDBUS_CPP ON)
     evc_setup_edm()
 else()
     find_package(everest-core REQUIRED)
