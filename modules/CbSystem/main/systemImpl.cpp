@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright Pionix GmbH and Contributors to EVerest
+// Copyright chargebyte GmbH, Pionix GmbH and Contributors to EVerest
 
 #include "systemImpl.hpp"
 
@@ -162,11 +162,19 @@ void systemImpl::check_update_marker() {
 
         if (partition == get_partition(PartitionType::Active)) {
             this->publish_firmware_update_status(
+#if defined(CHARGEBYTE_EVEREST_CORE_MODERN_API)
+                {types::system::FirmwareUpdateStatusEnum::Installed, std::stoi(request_id), std::nullopt});
+#else
                 {types::system::FirmwareUpdateStatusEnum::Installed, std::stoi(request_id)});
+#endif
             EVLOG_info << "Firmware update was successful (id: " << request_id << ")";
         } else {
             this->publish_firmware_update_status(
+#if defined(CHARGEBYTE_EVEREST_CORE_MODERN_API)
+                {types::system::FirmwareUpdateStatusEnum::InstallationFailed, std::stoi(request_id), std::nullopt});
+#else
                 {types::system::FirmwareUpdateStatusEnum::InstallationFailed, std::stoi(request_id)});
+#endif
             EVLOG_error << "Firmware update was not successful: expected partition: " << partition
                         << " actual partition: " << get_partition(PartitionType::Active);
         }
@@ -268,7 +276,7 @@ void systemImpl::standard_firmware_update(const types::system::FirmwareUpdateReq
                 EVLOG_info << "Firmware update status: " << output_line;
                 firmware_status.firmware_update_status =
                     types::system::string_to_firmware_update_status_enum(output_line);
-                 this->publish_firmware_update_status(firmware_status);
+                this->publish_firmware_update_status(firmware_status);
                 return CmdControl::Continue;
             });
             if (firmware_status.firmware_update_status == types::system::FirmwareUpdateStatusEnum::DownloadFailed &&
@@ -372,13 +380,21 @@ void systemImpl::download_signed_firmware(const types::system::FirmwareUpdateReq
     if (!firmware_update_request.signing_certificate.has_value()) {
         EVLOG_warning << "Signing certificate is missing in FirmwareUpdateRequest";
         this->publish_firmware_update_status(
+#if defined(CHARGEBYTE_EVEREST_CORE_MODERN_API)
+            {types::system::FirmwareUpdateStatusEnum::DownloadFailed, firmware_update_request.request_id, std::nullopt});
+#else
             {types::system::FirmwareUpdateStatusEnum::DownloadFailed, firmware_update_request.request_id});
+#endif
         return;
     }
     if (!firmware_update_request.signature.has_value()) {
         EVLOG_warning << "Signature is missing in FirmwareUpdateRequest";
         this->publish_firmware_update_status(
+#if defined(CHARGEBYTE_EVEREST_CORE_MODERN_API)
+            {types::system::FirmwareUpdateStatusEnum::DownloadFailed, firmware_update_request.request_id, std::nullopt});
+#else
             {types::system::FirmwareUpdateStatusEnum::DownloadFailed, firmware_update_request.request_id});
+#endif
         return;
     }
 
@@ -789,13 +805,23 @@ types::system::BootReason systemImpl::handle_get_boot_reason() {
     }
     auto reason_variant = this->mod->r_store.at(0)->call_load(BOOT_REASON_KEY);
     auto* reason = std::get_if<std::string>(&reason_variant);
-    auto final_reason{this->boot_reason}; // fallback: rauc-based
+    auto final_reason {this->boot_reason}; // fallback: rauc-based
     if (reason != nullptr) {
         final_reason = types::system::string_to_boot_reason(*reason);
     }
     this->mod->r_store.at(0)->call_delete(BOOT_REASON_KEY);
     return final_reason;
 }
+
+#if defined(CHARGEBYTE_EVEREST_CORE_MODERN_API)
+types::network::ConfigureNetworkResponse
+systemImpl::handle_configure_network(types::network::ConfigureNetworkRequest& request) {
+    (void)request;
+    types::network::ConfigureNetworkResponse response;
+    response.status = types::network::ConfigureNetworkStatusEnum::NotSupported;
+    return response;
+}
+#endif
 
 } // namespace main
 } // namespace module

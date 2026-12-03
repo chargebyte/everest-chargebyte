@@ -141,6 +141,18 @@ ev-cli mod update <your_module_name> --everest-dir . ../everest-core
 
 Note the two arguments given as `everest-dir`. This is because the modules depend on types in the **everest-chargebyte** repository, along with the known dependency on **everest-core**.
 
+For core versions older than 2026.10.0, also pass `compat/2026.02` when regenerating modules:
+
+```bash
+ev-cli mod update <your_module_name> --everest-dir . ../everest-core compat/2026.02
+```
+
+CMake uses the detected core version to register and install the backported
+`temperature_sensor` interface from this directory only for versions older than
+2026.10.0. With 2026.10.0 or newer, the interface is supplied by core instead.
+This applies to both EDM and installed-package builds, including Yocto; no recipe
+step to remove a duplicate interface is needed.
+
 Finally, to build the modules, execute the following commands:
 
 ```bash
